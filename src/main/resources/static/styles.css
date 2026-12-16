@@ -5,3 +5,32 @@
 /* Accessibility and account experience refresh */
 body{font-size:16px}.nav-link,.nav-link span{font-size:15px}.nav-label,.eyebrow{font-size:12px}.topbar-right{font-size:14px}.topbar h1{font-size:29px}.welcome-card h2{font-size:36px}.welcome-card p,.section-intro p,.report-panel p{font-size:15px}.stat-card p{font-size:14px}.stat-card small{font-size:12px}.stat-card strong{font-size:31px}.panel h3,.panel-heading h3{font-size:19px}.button{font-size:14px;padding:12px 18px}.form-panel label{font-size:14px}.form-panel input,.form-panel select,.form-panel textarea{font-size:15px;padding:12px}.form-message{font-size:13px}table{font-size:14px}th{font-size:11px}th,td{padding:14px 12px}.doctor-card h3,.camp-card h3{font-size:18px}.doctor-card p,.camp-card p,.camp-meta{font-size:14px}.specialty,.free-tag{font-size:11px}.auth-screen{position:fixed;inset:0;z-index:50;background:linear-gradient(135deg,#f7f0f5,#eee7f0);display:grid;place-items:center;padding:24px}.auth-screen.hidden{display:none}.auth-card{width:min(100%,470px);background:#fff;border:1px solid var(--line);border-radius:22px;padding:34px;box-shadow:0 24px 70px rgba(53,36,59,.14)}.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:30px}.auth-brand strong{display:block;font:800 23px Manrope;color:var(--navy)}.auth-brand small{display:block;font-size:10px;letter-spacing:1px;color:#8994a5}.auth-card h1{font:800 30px Manrope;color:var(--navy);margin:10px 0 5px}.auth-subtitle{color:var(--muted);font-size:15px;line-height:1.5}.auth-tabs{display:flex;gap:8px;background:#f8f4f8;padding:5px;border-radius:10px;margin:22px 0}.auth-tab{flex:1;border:0;padding:11px;border-radius:8px;background:transparent;font:700 14px 'DM Sans';color:var(--muted);cursor:pointer}.auth-tab.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px #31243b12}.auth-card label{display:block;font-size:14px;font-weight:700;color:#596579;margin:14px 0}.auth-card input,.auth-card select{display:block;width:100%;margin-top:7px;padding:13px;border:1px solid var(--line);border-radius:8px;font:15px 'DM Sans'}.auth-submit{width:100%;margin-top:8px}.auth-note{display:block;margin-top:18px;color:#929bab;font-size:12px;line-height:1.5}.signed-in-name{font-weight:700;color:var(--navy)}.role-pill{font-size:11px;font-weight:800;letter-spacing:.5px;background:#f8eaf0;color:var(--blue);padding:6px 9px;border-radius:20px}.admin-disabled{opacity:.45;pointer-events:none}.auth-card [hidden]{display:none!important}
 @media(max-width:760px){.auth-card{padding:25px}.topbar-right{gap:5px}.signed-in-name{display:none}.topbar-right .button{font-size:12px;padding:8px}}
+
+/* Fix login and registration screen scrolling */
+
+.auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 24px;
+}
+
+.auth-card {
+    width: min(100%, 470px);
+    max-height: none;
+    height: auto;
+    overflow: visible;
+    margin: auto;
+    flex-shrink: 0;
+}
+
+/* Keep registration fields within the screen width */
+.auth-card input,
+.auth-card select {
+    max-width: 100%;
+}
