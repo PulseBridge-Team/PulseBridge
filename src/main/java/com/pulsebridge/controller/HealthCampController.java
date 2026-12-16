@@ -25,6 +25,11 @@ public class HealthCampController {
     @ResponseStatus(HttpStatus.CREATED)
     public HealthCamp addCamp(@Valid @RequestBody HealthCamp camp) { return campService.saveCamp(camp); }
 
+    @GetMapping("/{campId}/registrations")
+    public List<CampRegistration> getRegistrations(@PathVariable Long campId) {
+        return campService.findRegistrations(campId);
+    }
+
     @PostMapping("/{campId}/register")
     @ResponseStatus(HttpStatus.CREATED)
     public CampRegistration register(@PathVariable Long campId,

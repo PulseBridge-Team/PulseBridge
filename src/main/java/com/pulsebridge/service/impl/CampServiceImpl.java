@@ -33,6 +33,14 @@ public class CampServiceImpl implements CampService {
     public HealthCamp saveCamp(HealthCamp camp) { return campRepository.save(camp); }
 
     @Override
+    public List<CampRegistration> findRegistrations(Long campId) {
+        if (!campRepository.existsById(campId)) {
+            throw new ResourceNotFoundException("Health camp not found: " + campId);
+        }
+        return registrationRepository.findByCampIdOrderByRegisteredAtDesc(campId);
+    }
+
+    @Override
     @Transactional
     public CampRegistration registerPatient(Long patientId, Long campId) {
         Patient patient = patientRepository.findById(patientId)

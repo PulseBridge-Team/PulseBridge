@@ -41,5 +41,11 @@ public class HealthCamp {
     public int getCapacity() { return capacity; }
     public int getRegistrations() { return registrations; }
     public boolean isFreeOfCost() { return freeOfCost; }
+    public void setTitle(String title) { this.title = title; }
+    public void setDescription(String description) { this.description = description; }
+    public void setLocation(String location) { this.location = location; }
+    public void setCampDate(LocalDate campDate) { this.campDate = campDate; }
+    public void setCapacity(int capacity) { this.capacity = capacity; }
+    public void setFreeOfCost(boolean freeOfCost) { this.freeOfCost = freeOfCost; }
     public void setRegistrations(int registrations) { this.registrations = registrations; }
 }

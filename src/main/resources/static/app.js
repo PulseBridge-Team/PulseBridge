@@ -17,7 +17,7 @@ async function api(url, options = {}) {
   });
   const contentType = response.headers.get('content-type') || '';
   const body = contentType.includes('application/json') ? await response.json() : await response.text();
-  if (!response.ok) throw new Error(body?.error || body || 'Request failed');
+  if (!response.ok) throw new Error(body?.detail || body?.message || body?.error || (typeof body === 'string' ? body : 'Request failed'));
   return body;
 }
 
@@ -81,9 +81,23 @@ async function loadCamps() {
     $('#camp-list').innerHTML = campsCache.map(camp => `
       <article class="camp-card"><span class="free-tag">FREE · SDG 3</span><h3>${escapeHtml(camp.title)}</h3>
       <p>${escapeHtml(camp.description)}</p><div class="camp-meta">⌖ ${escapeHtml(camp.location)}<br>◷ ${escapeHtml(camp.campDate)}<br>♧ ${camp.registrations} / ${camp.capacity} registrations</div>
-      <button class="button button-primary camp-register" data-camp-id="${camp.id}" ${camp.registrations >= camp.capacity ? 'disabled' : ''}>Register patient</button></article>`).join('') || '<p>No camps available currently.</p>';
+      <button class="button button-primary camp-register" data-camp-id="${camp.id}" ${camp.registrations >= camp.capacity ? 'disabled' : ''}>Register patient</button>
+      ${currentUser?.role === 'ADMIN' ? `<button class="button button-outline camp-view-registrations" data-camp-id="${camp.id}" data-camp-title="${escapeHtml(camp.title)}">View registrations</button>` : ''}</article>`).join('') || '<p>No camps available currently.</p>';
     $$('.camp-register').forEach(button => button.addEventListener('click', () => registerForCamp(button.dataset.campId)));
+    $$('.camp-view-registrations').forEach(button => button.addEventListener('click', () => loadCampRegistrations(button.dataset.campId, button.dataset.campTitle)));
   } catch (error) { $('#camp-list').textContent = error.message; }
+}
+
+async function loadCampRegistrations(campId, title) {
+  try {
+    const registrations = await api(`${API}/camps/${campId}/registrations`);
+    $('#camp-registrations-title').textContent = `Registrations: ${title}`;
+    $('#camp-registrations-table').innerHTML = registrations.length ? registrations.map(r =>
+      `<tr><td>${escapeHtml(r.patient.name)}</td><td>${escapeHtml(r.patient.phone)}</td><td>${escapeHtml(r.patient.email || '—')}</td><td>${escapeHtml(String(r.registeredAt || '').replace('T', ' '))}</td></tr>`
+    ).join('') : '<tr><td colspan="4">No registrations for this camp yet.</td></tr>';
+    $('#camp-registrations-panel').hidden = false;
+    $('#camp-registrations-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) { alert(error.message); }
 }
 
 async function registerForCamp(campId) {
@@ -99,28 +113,57 @@ async function registerForCamp(campId) {
 
 $('#patient-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const form = new FormData(event.currentTarget);
+  const formElement = event.currentTarget;
+  const form = new FormData(formElement);
   const patient = Object.fromEntries(form.entries());
   patient.age = Number(patient.age);
   try {
     const saved = await api(`${API}/patients`, { method: 'POST', body: JSON.stringify(patient) });
     showMessage($('#patient-message'), `Patient registered successfully. Patient ID: ${saved.id}`);
-    event.currentTarget.reset();
+    formElement.reset();
     await loadPatients();
   } catch (error) { showMessage($('#patient-message'), error.message, true); }
 });
 
 $('#appointment-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const formElement = event.currentTarget;
+  const data = Object.fromEntries(new FormData(formElement).entries());
   data.patientId = Number(data.patientId);
   data.doctorId = Number(data.doctorId);
   try {
     await api(`${API}/appointments`, { method: 'POST', body: JSON.stringify(data) });
     showMessage($('#appointment-message'), 'Appointment booked successfully.');
-    event.currentTarget.reset();
+    formElement.reset();
     await loadAppointments();
   } catch (error) { showMessage($('#appointment-message'), error.message, true); }
+});
+
+$('#doctor-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const formElement = event.currentTarget;
+  const doctor = Object.fromEntries(new FormData(formElement).entries());
+  doctor.age = Number(doctor.age);
+  try {
+    const saved = await api(`${API}/doctors`, { method: 'POST', body: JSON.stringify(doctor) });
+    showMessage($('#doctor-message'), `Doctor ${saved.name} added successfully.`);
+    formElement.reset();
+    await loadDoctors();
+  } catch (error) { showMessage($('#doctor-message'), error.message, true); }
+});
+
+$('#camp-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const formElement = event.currentTarget;
+  const camp = Object.fromEntries(new FormData(formElement).entries());
+  camp.capacity = Number(camp.capacity);
+  camp.freeOfCost = true;
+  try {
+    const saved = await api(`${API}/camps`, { method: 'POST', body: JSON.stringify(camp) });
+    showMessage($('#camp-message'), `Health camp "${saved.title}" created successfully.`);
+    formElement.reset();
+    await loadCamps();
+  } catch (error) { showMessage($('#camp-message'), error.message, true); }
 });
 
 $('#refresh-patients').addEventListener('click', loadPatients);
@@ -137,7 +180,53 @@ $('#report-button').addEventListener('click', async () => {
   finally { button.disabled = false; button.textContent = 'Generate report'; }
 });
 
+let authMode = 'login';
+let currentUser = null;
+function setAuthMode(mode) {
+  authMode = mode;
+  $('#auth-heading').textContent = mode === 'login' ? 'Welcome back' : 'Create your account';
+  $('#auth-name-wrap').hidden = mode !== 'signup';
+  $('#auth-role-wrap').hidden = mode !== 'signup';
+  $('#auth-code-wrap').hidden = mode !== 'signup' || $('#auth-role').value !== 'ADMIN';
+  $('#auth-submit').textContent = mode === 'login' ? 'Login' : 'Create account';
+  $('#auth-password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  $$('.auth-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.authMode === mode));
+  $('#auth-message').textContent = '';
+}
+$$('.auth-tab').forEach(tab => tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode)));
+$('#auth-role').addEventListener('change', () => { $('#auth-code-wrap').hidden = $('#auth-role').value !== 'ADMIN'; });
+$('#auth-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = $('#auth-message'); message.textContent = 'Please wait...';
+  const payload = { email: $('#auth-email').value.trim(), password: $('#auth-password').value };
+  if (authMode === 'signup') {
+    payload.fullName = $('#auth-name').value.trim(); payload.role = $('#auth-role').value;
+    payload.adminCode = $('#auth-code').value;
+  }
+  try {
+    currentUser = await api(`${API}/auth/${authMode}`, { method: 'POST', body: JSON.stringify(payload) });
+    enterPortal();
+  } catch (error) { showMessage(message, error.message, true); }
+});
+function enterPortal() {
+  $('#auth-screen').classList.add('hidden');
+  $('#signed-in-name').textContent = currentUser.fullName;
+  $('#role-pill').textContent = currentUser.role;
+  // Users can create their own patient entry for appointment booking; reports are admin-only.
+  $$('.admin-only').forEach(element => { element.hidden = currentUser.role !== 'ADMIN'; });
+  $('#report-button').disabled = currentUser.role !== 'ADMIN';
+  if (currentUser.role !== 'ADMIN') $('#report-output').textContent = 'Report generation is available to administrators.';
+  initialise();
+}
+$('#logout-button').addEventListener('click', async () => {
+  try { await api(`${API}/auth/logout`, { method: 'POST' }); } finally { currentUser = null; $('#auth-screen').classList.remove('hidden'); $('#auth-password').value = ''; setAuthMode('login'); }
+});
 async function initialise() {
   await Promise.all([loadPatients(), loadDoctors(), loadAppointments(), loadCamps()]);
 }
-initialise();
+async function checkExistingSession() {
+  try { currentUser = await api(`${API}/auth/me`); enterPortal(); }
+  catch { $('#auth-screen').classList.remove('hidden'); }
+}
+setAuthMode('login');
+checkExistingSession();

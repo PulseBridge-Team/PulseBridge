@@ -8,4 +8,5 @@ public interface CampService {
     List<HealthCamp> findAllCamps();
     HealthCamp saveCamp(HealthCamp camp);
     CampRegistration registerPatient(Long patientId, Long campId);
+    java.util.List<com.pulsebridge.model.CampRegistration> findRegistrations(Long campId);
 }
